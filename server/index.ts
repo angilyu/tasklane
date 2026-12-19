@@ -9,6 +9,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 async function main() {
   const production = env.NODE_ENV === 'production';
+  if (production && !env.DATABASE_URL && !flag(env.ALLOW_PGLITE)) {
+    // The embedded database lives on the instance's ephemeral disk, so production must use Postgres.
+    throw new Error('DATABASE_URL is required in production (set ALLOW_PGLITE=true to override).');
+  }
   const sql = await openDatabase({ url: env.DATABASE_URL, pgliteDir: env.PGLITE_DIR ?? resolve(here, '../.data/pglite') });
   const { app } = await buildApp({
     sql,

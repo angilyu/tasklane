@@ -30,7 +30,7 @@ browser ── HTTPS + WebSocket ──▶ tasklane (Render web service, 1 insta
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | (from `tasklane-db`) | Postgres connection string. Without it, the server uses embedded PGlite. |
+| `DATABASE_URL` | (from `tasklane-db`) | Postgres connection string. Required in production; locally the server falls back to embedded PGlite. |
 | `WORKSPACE_NAME` | `Tasklane` | Name of a new workspace. |
 | `NODE_ENV` | `production` | Enables secure cookies and request logging. |
 | `PUBLIC_URL` | `RENDER_EXTERNAL_URL` | Base URL used in invite links. Set it if you add a custom domain. |
