@@ -5,6 +5,8 @@ Tasklane is a collaborative, Asana-style work management web app built from scra
 task detail pane, an inbox and search. Teammates sign in with their own accounts, and every change appears
 live for everyone in the workspace.
 
+**Live:** <https://tasklane-yaa3.onrender.com> (hosted on Render; see [docs/deploy.md](docs/deploy.md)).
+
 > All code, styling and icons are original or come from permissively licensed open-source packages. Tasklane
 > is not affiliated with or endorsed by Asana, Inc. and does not use Asana's code, assets, logos or name as
 > branding. See [docs/research.md](docs/research.md) for how the design was researched.

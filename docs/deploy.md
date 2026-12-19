@@ -10,6 +10,13 @@ browser ── HTTPS + WebSocket ──▶ tasklane (Render web service, 1 insta
                                  tasklane-db (Render Postgres)
 ```
 
+## Current deployment
+
+- Web service `tasklane` (`srv-dcj2l3a9lscs739hbrf0`): <https://tasklane-yaa3.onrender.com>, in the Autophone team
+  workspace, Oregon, Starter, 1 instance, deploying branch `angilyu-tasklane-build`. Switch the branch to
+  `main` after the PR is merged.
+- Database `tasklane-db` (`dpg-dcj2fs8n74is73aef5r0-a`): Postgres 16, Basic 256 MB, Oregon.
+
 ## One-time setup
 
 1. In Render, choose **New → Blueprint**, pick the `angilyu/tasklane` repository and the `main` branch. Render
