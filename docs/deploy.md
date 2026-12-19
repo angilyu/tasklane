@@ -49,4 +49,7 @@ browser ── HTTPS + WebSocket ──▶ tasklane (Render web service, 1 insta
 
 ## Cost
 
-At list prices, the Starter web service and the Basic 256 MB database cost roughly $14–20 a month together.
+On a Hobby workspace ($0) at Render's list prices: the Starter web service is $7 a month, the Basic 256 MB
+Postgres is $6 a month, and storage is $0.30 per GB a month. The total is about $13.30 a month. The Hobby
+plan's 5 GB of monthly bandwidth is plenty for a team of about 10. Avoid the free tiers: a free web service
+shuts down when idle, which drops live connections, and a free database expires after 30 days.
