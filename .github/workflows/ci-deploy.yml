@@ -1,0 +1,40 @@
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main, angilyu-tasklane-build]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # Render can't see pushes to this repo directly, so a successful push to the
+  # branch the service deploys triggers its deploy hook (stored as a repo secret).
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK is not set"; exit 1; fi
+          curl -fsS -X POST "$HOOK&ref=${GITHUB_SHA}" -o /dev/null
+          echo "Deploy requested for ${GITHUB_SHA}"

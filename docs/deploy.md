@@ -15,6 +15,10 @@ browser ── HTTPS + WebSocket ──▶ tasklane (Render web service, 1 insta
 - Web service `tasklane` (`srv-dcj2l3a9lscs739hbrf0`): <https://tasklane-yaa3.onrender.com>, in the Autophone team
   workspace, Oregon, Starter, 1 instance, deploying branch `angilyu-tasklane-build`. Switch the branch to
   `main` after the PR is merged.
+- Deploys: Render can't receive push events for this repo, so `.github/workflows/ci-deploy.yml` runs lint,
+  tests and the build on every push and then calls the service's deploy hook (repo secret
+  `RENDER_DEPLOY_HOOK`, from **Settings → Deploy Hook** in Render). If the hook is regenerated, update the
+  secret with `gh secret set RENDER_DEPLOY_HOOK -R angilyu/tasklane`.
 - Database `tasklane-db` (`dpg-dcj2fs8n74is73aef5r0-a`): Postgres 16, Basic 256 MB, Oregon.
 
 ## One-time setup
