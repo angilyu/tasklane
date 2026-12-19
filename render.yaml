@@ -1,0 +1,31 @@
+# Render blueprint: one web service (app, API and WebSockets) and one Postgres database.
+# The service keeps the live workspace in memory, so it must run as exactly one instance.
+services:
+  - type: web
+    name: tasklane
+    runtime: node
+    region: oregon
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: WORKSPACE_NAME
+        value: Tasklane
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tasklane-db
+          property: connectionString
+
+databases:
+  - name: tasklane-db
+    plan: basic-256mb
+    region: oregon
+    databaseName: tasklane
+    postgresMajorVersion: "16"
