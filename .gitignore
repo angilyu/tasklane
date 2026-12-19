@@ -8,3 +8,5 @@ blob-report
 *.log
 *.tsbuildinfo
 .DS_Store
+dist-server
+.data
