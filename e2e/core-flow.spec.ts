@@ -173,3 +173,58 @@ test('list multi-select bulk complete and section management', async ({ page }) 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('region', { name: 'Won’t fix' })).toBeVisible();
 });
+
+test('project views: timeline drag, calendar add, status update, dashboard', async ({ page }) => {
+  await freshApp(page);
+
+  // Timeline: drag a bar two days to the right.
+  await page.goto('/0/project/p_mobile/timeline');
+  const bar = page.getByRole('button', { name: /^Conflict resolution UX, / });
+  const before = await bar.getAttribute('aria-label');
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 30 + 36 * 2, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(bar).not.toHaveAttribute('aria-label', before!);
+  await expect(page.getByTestId('task-pane')).toBeHidden();
+
+  // Calendar: click a day and add a task on it.
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+  const todayCell = page.locator(`[data-date="${format(new Date(), 'yyyy-MM-dd')}"]`);
+  await todayCell.hover();
+  await todayCell.getByRole('button', { name: /^Add task on/ }).click();
+  await page.getByLabel('New task name').fill('Calendar created task');
+  await page.keyboard.press('Enter');
+  await expect(todayCell.getByRole('button', { name: 'Calendar created task' })).toBeVisible();
+
+  // Overview: post a status update.
+  await page.getByRole('link', { name: 'Overview', exact: true }).click();
+  await page.getByRole('radio', { name: 'At risk' }).click();
+  await page.getByLabel('Status title').fill('Sync engine slipping');
+  await page.getByRole('button', { name: 'Post update' }).click();
+  await expect(page.getByText('Sync engine slipping')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Status: At risk' })).toBeVisible();
+
+  // Dashboard renders charts.
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await expect(page.getByRole('figure', { name: 'Incomplete tasks by section' })).toBeVisible();
+});
+
+test('global shortcuts and reset demo data', async ({ page }) => {
+  await freshApp(page);
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await page.goto('/0/project/p_bugs/list');
+  await page.getByLabel('Project name').fill('Renamed bugs');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Renamed bugs' })).toBeVisible();
+
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Reset demo data' }).click();
+  await expect(page).toHaveURL(/\/0\/home$/);
+  await expect(page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Bug triage' })).toBeVisible();
+});

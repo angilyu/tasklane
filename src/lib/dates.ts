@@ -45,9 +45,10 @@ export function formatDue(due: DateOnly | null, start?: DateOnly | null): string
   if (start && start !== due) {
     const s = parseDateOnly(start);
     const d = parseDateOnly(due);
-    const sameYear = isSameYear(s, new Date()) && isSameYear(d, new Date());
-    if (format(s, 'yyyy-MM') === format(d, 'yyyy-MM')) return `${format(s, 'MMM d')} – ${format(d, sameYear ? 'd' : 'd, yyyy')}`;
-    return sameYear ? `${format(s, 'MMM d')} – ${format(d, 'MMM d')}` : `${format(s, 'MMM d, yy')} – ${format(d, 'MMM d, yy')}`;
+    const thisYear = isSameYear(s, new Date()) && isSameYear(d, new Date());
+    if (format(s, 'yyyy-MM') === format(d, 'yyyy-MM')) return `${format(s, 'MMM d')} – ${format(d, thisYear ? 'd' : 'd, yyyy')}`;
+    if (isSameYear(s, d) && !thisYear) return `${format(s, 'MMM d')} – ${format(d, 'MMM d, yyyy')}`;
+    return `${format(s, 'MMM d')} – ${format(d, 'MMM d')}`;
   }
   return formatSingle(due);
 }

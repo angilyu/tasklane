@@ -109,8 +109,10 @@ export function SearchBox() {
     <div ref={boxRef} className="relative w-full max-w-[560px]">
       <div
         className={cn(
-          'flex h-8 items-center gap-2 rounded-full border border-side-line bg-side-hover px-3 text-side-text transition-colors',
-          open && 'rounded-b-none rounded-t-xl border-white bg-white text-ink',
+          'flex h-8 items-center gap-2 border px-3 transition-colors',
+          open
+            ? 'rounded-t-xl border-white bg-white text-ink'
+            : 'rounded-full border-side-line bg-side-hover text-side-text hover:bg-side-active',
         )}
       >
         <Search className={cn('h-4 w-4 shrink-0', open ? 'text-ink-muted' : 'text-side-muted')} />
