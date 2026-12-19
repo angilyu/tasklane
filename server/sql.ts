@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import pg from 'pg';
 
 export interface Sql {
@@ -18,7 +19,9 @@ export async function openDatabase(opts: { url?: string; pgliteDir?: string }): 
     };
   }
   const { PGlite } = await import('@electric-sql/pglite');
-  const db = !opts.pgliteDir || opts.pgliteDir === 'memory' ? new PGlite() : new PGlite(opts.pgliteDir);
+  const inMemory = !opts.pgliteDir || opts.pgliteDir === 'memory';
+  if (!inMemory) mkdirSync(opts.pgliteDir!, { recursive: true });
+  const db = inMemory ? new PGlite() : new PGlite(opts.pgliteDir);
   await db.waitReady;
   return {
     query: async <T>(text: string, params?: unknown[]) => ({ rows: (await db.query<T>(text, params)).rows }),
