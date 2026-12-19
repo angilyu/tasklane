@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/shell/AppShell';
 import { PageSpinner } from '@/components/PageSpinner';
+import { Authenticated } from '@/components/shell/Authenticated';
 
 // One lazily loaded chunk per product surface.
 const HomePage = lazy(() => import('@/pages/HomePage'));
@@ -14,6 +15,7 @@ const PortfoliosPage = lazy(() => import('@/pages/PortfoliosPage'));
 const GoalsPage = lazy(() => import('@/pages/GoalsPage'));
 const TeamPage = lazy(() => import('@/pages/TeamPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+const AuthPage = lazy(() => import('@/pages/auth/AuthPage'));
 
 function TaskPathRedirect() {
   const { projectId, view, taskId } = useParams();
@@ -24,7 +26,16 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Navigate replace to="/0/home" />} />
-      <Route path="/0" element={<AppShell />}>
+      <Route path="/login" element={<Lazy el={<AuthPage mode="login" />} />} />
+      <Route path="/signup" element={<Lazy el={<AuthPage mode="signup" />} />} />
+      <Route
+        path="/0"
+        element={
+          <Authenticated>
+            <AppShell />
+          </Authenticated>
+        }
+      >
         <Route index element={<Navigate replace to="home" />} />
         <Route path="home" element={<Lazy el={<HomePage />} />} />
         <Route path="my-tasks" element={<Navigate replace to="list" />} />

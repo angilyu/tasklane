@@ -9,7 +9,6 @@ import {
   MessageSquarePlus,
   PartyPopper,
   Plus,
-  RotateCcw,
   UserPlus,
   UserRound,
 } from 'lucide-react';
@@ -21,10 +20,35 @@ import { MenuItem, PopoverButton } from '@/components/Popover';
 import { Logo } from '@/components/Logo';
 import { SearchBox } from './SearchBox';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
+import { api } from '@/lib/api';
+import type { Gid, User } from '@/types';
+
+function OnlineMembers({ ids, users }: { ids: Gid[]; users: Record<Gid, User> }) {
+  if (!ids.length) return null;
+  const names = ids.map((g) => users[g]?.name).filter(Boolean);
+  return (
+    <span
+      className="mr-2 flex items-center -space-x-1"
+      aria-label={`Online now: ${names.join(', ')}`}
+      title={`Online now: ${names.join(', ')}`}
+      data-testid="online-members"
+    >
+      {ids.slice(0, 4).map((g) => (
+        <span key={g} className="relative">
+          <Avatar user={users[g]} size="sm" className="ring-2 ring-side" />
+          <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#5da283] ring-2 ring-side" />
+        </span>
+      ))}
+      {ids.length > 4 && <span className="pl-2 text-xs text-side-muted">+{ids.length - 4}</span>}
+    </span>
+  );
+}
 
 export function TopBar() {
   const me = useMe();
-  const resetDemo = useStore((s) => s.resetDemo);
+  const online = useStore((s) => s.sync.online);
+  const status = useStore((s) => s.sync.status);
+  const users = useStore((s) => s.users);
   const ui = useUi();
   const navigate = useNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -99,6 +123,13 @@ export function TopBar() {
       </div>
 
       <div className="flex w-[232px] shrink-0 items-center justify-end gap-1">
+        {status !== 'online' && (
+          <span role="status" className="mr-2 flex items-center gap-1.5 rounded-full bg-side-hover px-2.5 py-1 text-xs text-side-muted">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+            {status === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
+          </span>
+        )}
+        <OnlineMembers ids={online.filter((g) => g !== me?.gid)} users={users} />
         <span className="mr-2 hidden xl:inline-flex">
           <Logo dark />
         </span>
@@ -150,23 +181,19 @@ export function TopBar() {
               </MenuItem>
               <div className="menu-sep" />
               <MenuItem
-                icon={<RotateCcw className="h-4 w-4" />}
+                icon={<UserPlus className="h-4 w-4" />}
                 onClick={() => {
                   close();
-                  if (window.confirm('Reset all demo data? Your changes will be lost.')) {
-                    resetDemo();
-                    navigate('/0/home');
-                    ui.toast('Demo data was reset');
-                  }
+                  ui.setInviteOpen(true);
                 }}
               >
-                Reset demo data
+                Invite teammates
               </MenuItem>
               <MenuItem
                 icon={<LogOut className="h-4 w-4" />}
                 onClick={() => {
                   close();
-                  ui.toast('This is a demo workspace, so there is nothing to log out of.');
+                  void api.logout().finally(() => window.location.assign('/login'));
                 }}
               >
                 Log out

@@ -280,6 +280,14 @@ function GoalsWidget() {
   const goals = useStore((s) => s.goals);
   return (
     <Widget title="Goals" action={<Link to="/0/goals" className="text-xs text-ink-muted hover:text-ink">View all</Link>}>
+      {goals.length === 0 && (
+        <p className="py-8 text-center text-sm text-ink-muted">
+          No goals yet.{' '}
+          <Link to="/0/goals" className="text-brand-blue hover:underline">
+            Set your team's first goal
+          </Link>
+        </p>
+      )}
       <ul className="space-y-3">
         {goals.slice(0, 4).map((g) => (
           <li key={g.gid}>

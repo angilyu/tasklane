@@ -231,7 +231,7 @@ export function TaskTable({
             </SectionBlock>
           );
         })}
-        <DragOverlay>
+        <DragOverlay className="pointer-events-none">
           {activeTask ? (
             <div className="flex h-9 items-center gap-2 rounded-md bg-white px-3 shadow-card-hover">
               <CheckCircle2 className="h-4 w-4 text-ink-faint" />

@@ -66,7 +66,7 @@ export function TaskBoard({ columns, fields = [], onCommitLayout, onAddTask, onA
             onDelete={onDeleteColumn && col.editable ? () => onDeleteColumn(col.id) : undefined}
           />
         ))}
-        <DragOverlay>{active ? <Card task={active} fields={fields} overlay /> : null}</DragOverlay>
+        <DragOverlay className="pointer-events-none">{active ? <Card task={active} fields={fields} overlay /> : null}</DragOverlay>
       </DndContext>
       {onAddColumn && (
         <div className="w-[280px] shrink-0">

@@ -84,6 +84,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const tasks = useStore((s) => s.tasks);
   const me = useStore((s) => s.me);
   const inbox = useStore((s) => s.inbox);
+  const workspaceName = useStore((s) => s.workspace.name);
   const ui = useUi();
   const navigate = useNavigate();
 
@@ -189,7 +190,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           onClick={() => navigate('/0/home')}
           className="flex w-full items-center justify-center gap-2 py-1 text-xs text-side-muted hover:text-side-text"
         >
-          <LogoMark size={16} /> Tasklane demo workspace
+          <LogoMark size={16} /> {workspaceName}
         </button>
       </div>
     </nav>
