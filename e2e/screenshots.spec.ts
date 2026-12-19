@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
+import { resetServer, signIn } from './helpers';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `docs/screenshots/${name}.png` });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/0/home');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  await resetServer(page);
+  await signIn(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/0/home');
 });
 
 test('home', async ({ page }) => {
@@ -54,6 +55,30 @@ test('task pane', async ({ page }) => {
   await expect(page.getByTestId('task-pane')).toBeVisible();
   await page.waitForTimeout(300);
   await shot(page, 'task-pane');
+});
+
+test('teammates online', async ({ browser, page }) => {
+  const other = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const maya = await other.newPage();
+  await signIn(maya, 'maya@tasklane.dev');
+  await maya.goto('/0/project/p_launch/board');
+  await page.goto('/0/project/p_launch/board');
+  await expect(page.getByTestId('online-members')).toBeVisible();
+  // Maya moves a card; Avery's board updates live.
+  await maya.getByRole('article', { name: 'Localization plan' }).getByRole('button', { name: /Actions for/ }).click();
+  await maya.getByRole('menuitem', { name: 'In progress' }).click();
+  await expect(page.getByRole('region', { name: 'In progress' }).getByRole('article', { name: 'Localization plan' })).toBeVisible();
+  await shot(page, 'collaboration');
+  await other.close();
+});
+
+test('sign in', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await shot(page, 'sign-in');
+  await context.close();
 });
 
 test('inbox', async ({ page }) => {

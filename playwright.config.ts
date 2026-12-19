@@ -27,9 +27,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run dev -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 60_000,
+    // The production build, backed by an in-memory database seeded with the demo workspace.
+    command: `npm run build && node dist-server/index.mjs`,
+    url: `http://localhost:${PORT}/healthz`,
+    env: { PORT: String(PORT), SEED_DEMO: 'true', ENABLE_TEST_RESET: 'true', PGLITE_DIR: 'memory', DEMO_PASSWORD: 'tasklane-demo' },
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
   },
 });

@@ -1,12 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { addDays, format } from 'date-fns';
-
-async function freshApp(page: Page) {
-  await page.goto('/0/home');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await expect(page.getByRole('heading', { name: /Avery/ })).toBeVisible();
-}
+import { freshApp } from './helpers';
 
 /** dnd-kit needs real pointer movement in several steps. */
 async function drag(page: Page, source: Locator, target: Locator) {
@@ -18,6 +12,8 @@ async function drag(page: Page, source: Locator, target: Locator) {
   await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 15 });
   await page.waitForTimeout(150);
   await page.mouse.up();
+  // dnd-kit ignores clicks for 50 ms after a drop.
+  await page.waitForTimeout(100);
 }
 
 test('core flow: project, list, board, task pane, inbox and search', async ({ page }) => {
@@ -211,7 +207,7 @@ test('project views: timeline drag, calendar add, status update, dashboard', asy
   await expect(page.getByRole('figure', { name: 'Incomplete tasks by section' })).toBeVisible();
 });
 
-test('global shortcuts and reset demo data', async ({ page }) => {
+test('global shortcuts, rename and sign out', async ({ page }) => {
   await freshApp(page);
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
@@ -222,9 +218,16 @@ test('global shortcuts and reset demo data', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Renamed bugs' })).toBeVisible();
 
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'Reset demo data' }).click();
-  await expect(page).toHaveURL(/\/0\/home$/);
-  await expect(page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Bug triage' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/0/home');
+  await expect(page).toHaveURL(/\/login\?next=/);
+
+  await page.getByLabel('Email address').fill('avery@tasklane.dev');
+  await page.getByLabel('Password').fill('tasklane-demo');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: /Avery/ })).toBeVisible();
+  // The rename was saved on the server.
+  await expect(page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Renamed bugs' })).toBeVisible();
 });
