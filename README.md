@@ -1,9 +1,9 @@
 # Tasklane
 
-Tasklane is an Asana-style work management web app built from scratch. It has a home page, My tasks,
-projects with list, board, timeline, calendar and dashboard views, a task detail pane, an inbox and search.
-It runs entirely in the browser: realistic demo data is seeded on first load and every change is saved to
-`localStorage`.
+Tasklane is a collaborative, Asana-style work management web app built from scratch for small teams (around
+10 people). It has a home page, My tasks, projects with list, board, timeline, calendar and dashboard views, a
+task detail pane, an inbox and search. Teammates sign in with their own accounts, and every change appears
+live for everyone in the workspace.
 
 > All code, styling and icons are original or come from permissively licensed open-source packages. Tasklane
 > is not affiliated with or endorsed by Asana, Inc. and does not use Asana's code, assets, logos or name as
@@ -19,13 +19,18 @@ It runs entirely in the browser: realistic demo data is seeded on first load and
 | **Board** ![Board](docs/screenshots/project-board.png) | **Timeline** ![Timeline](docs/screenshots/project-timeline.png) |
 | **Calendar** ![Calendar](docs/screenshots/project-calendar.png) | **Task detail pane** ![Task pane](docs/screenshots/task-pane.png) |
 | **Overview and status updates** ![Overview](docs/screenshots/project-overview.png) | **Dashboard** ![Dashboard](docs/screenshots/project-dashboard.png) |
-| **Inbox** ![Inbox](docs/screenshots/inbox.png) | |
+| **Inbox** ![Inbox](docs/screenshots/inbox.png) | **Live collaboration** (Maya, top right, is online) ![Collaboration](docs/screenshots/collaboration.png) |
+| **Sign in** ![Sign in](docs/screenshots/sign-in.png) | |
 
 ## Features
 
+- **Team collaboration.** Email and password accounts. The first person to sign up creates the workspace;
+  everyone else joins through a one-time invite link (Account menu → Invite teammates). Changes, comments,
+  assignments and Inbox notifications sync live over WebSockets, avatars in the top bar show who is online,
+  and edits made while briefly offline are sent when the connection comes back.
 - **App shell.** Dark top bar with a sidebar toggle, a **+ Create** menu (task, project, message, invite),
-  global search with typeahead (Cmd/Ctrl+K) and an account menu (celebrations toggle, keyboard shortcuts,
-  **Reset demo data**). Collapsible dark sidebar with Home, My tasks, Inbox (unread badge), Insights
+  global search with typeahead (Cmd/Ctrl+K) and an account menu (invite teammates, celebrations toggle,
+  keyboard shortcuts, log out). Collapsible dark sidebar with Home, My tasks, Inbox (unread badge), Insights
   (Reporting, Portfolios, Goals), Starred, Projects and Teams.
 - **Home.** Date and greeting, a "My week" summary (tasks completed, collaborators), and widgets for My tasks
   (Upcoming, Overdue, Completed with inline completion and task creation), Projects (with a create tile),
@@ -75,52 +80,72 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. Use **Account menu → Reset demo data** at any time to restore the seed data.
+This starts the API server on port 3001 and the Vite dev server on <http://localhost:5173>. Locally, data is
+stored in an embedded PGlite database under `.data/`, seeded with a demo workspace. Sign in as any demo user,
+for example `avery@tasklane.dev` or `maya@tasklane.dev`, with the password `tasklane-demo`. Open a second
+browser profile as another user to see live collaboration. Set `SEED_DEMO=false` to start from an empty
+workspace instead.
+
+## Deploying
+
+Tasklane deploys to [Render](https://render.com) with the blueprint in [`render.yaml`](render.yaml): one Node
+web service (the app, API and WebSockets) and one Render Postgres database. See [docs/deploy.md](docs/deploy.md)
+for the steps, settings and operations such as resetting a password.
 
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check (`tsc -b`) and build for production into `dist/` |
-| `npm run preview` | Serve the production build |
+| `npm run dev` | Start the API server (with reload) and the Vite dev server |
+| `npm run build` | Type-check, build the web app into `dist/` and bundle the server into `dist-server/` |
+| `npm start` | Run the production server (serves `dist/`, the API and WebSockets on `$PORT`) |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Type-check only |
-| `npm test` | Run unit and component tests with Vitest |
-| `npm run test:e2e` | Run the Playwright end-to-end tests (starts a dev server on port 5174) |
+| `npm test` | Run unit, component and server tests with Vitest |
+| `npm run test:e2e` | Build, start a test server and run the Playwright end-to-end tests |
 | `npm run screenshots` | Regenerate the images in `docs/screenshots/` |
+| `npm run set-password -- <email> <password>` | Reset a member's password (run on the server) |
 
 The first time you run Playwright, install a browser with `npx playwright install chromium`.
 
 ## Architecture
 
-- **Stack:** Vite, React 18, TypeScript (strict), React Router, Zustand (with `persist` and `immer`),
-  Tailwind CSS, dnd-kit, date-fns and lucide-react. Vitest and Testing Library for unit tests, Playwright for
-  end-to-end tests.
+- **Stack:** Vite, React 18, TypeScript (strict), React Router, Zustand, Immer, Tailwind CSS, dnd-kit, date-fns
+  and lucide-react in the browser. Fastify, `@fastify/websocket` and Postgres (`pg`) on the server, with PGlite
+  for local development and tests. Vitest, Testing Library and Playwright for tests.
+- **Shared commands:** every change is a named command in `src/shared/commands.ts`, such as `createTask`,
+  `updateTask`, `applyLayout` or `addComment`. Commands are pure functions of the workspace data and the acting
+  user. They keep ordering hints and followers consistent and record system stories.
+- **Sync model:** the browser applies a command immediately (optimistic update) and sends it over the
+  WebSocket. The server (`server/hub.ts`) validates the arguments (`commandSpecs`), runs the same command on
+  its authoritative copy with Immer, and broadcasts the resulting patches to every connected member. Each
+  browser keeps the last confirmed state plus its unconfirmed commands and replays them on top of incoming
+  patches. New ids are derived from the command id, so the browser and the server create identical ids.
+  Duplicate commands are acknowledged and ignored, and rejected ones are rolled back with a message.
+- **Persistence:** the workspace is one JSONB document in Postgres (`workspace_state`), written after every
+  change. Accounts, sessions (hashed tokens in an HttpOnly cookie) and invites have their own tables. The
+  server holds the live document in memory, so it runs as a single instance, which is plenty for a team of
+  about 10.
+- **Per-member state:** stars, recent projects, Inbox read and archived state and the My tasks order are
+  stored per member (`userState`, `my:<user>:<section>`).
 - **Code splitting:** each product surface is a lazily loaded route chunk (`src/App.tsx`), each project view
-  is its own chunk (`src/pages/project/ProjectPage.tsx`), and the task pane loads on demand.
+  is its own chunk, and the task pane loads on demand.
 - **Data model:** `src/types.ts` follows the public Asana REST API resource shapes (workspace, user, team,
-  project, section, task, story, enum custom fields and project status). `src/data/seed.ts` builds a demo
-  workspace whose dates are relative to today.
-- **State:** `src/store/index.ts` holds the whole workspace in one Zustand store. Actions such as
-  `createTask`, `updateTask`, `applyLayout` and `addComment` keep ordering hints and followers consistent and
-  record system stories. UI-only state (modals, toasts and celebrations) lives in `src/store/ui.ts`.
-- **Selectors:** `src/lib/selectors.ts` derives section lists, My tasks, inbox threads and search results.
-  `src/lib/viewOptions.ts` implements filter, sort and group.
-- **Views:** the reusable `TaskTable`, `TaskBoard`, `TaskCalendar` and `Timeline` components live in
-  `src/components/views/` and share a multi-container drag-and-drop hook (`src/hooks/useContainerDnd.ts`).
-- **URLs:** `/0/home`, `/0/my-tasks/list|board|calendar`, `/0/inbox`, `/0/search?q=`,
-  `/0/project/:projectId/:view`, plus `?task=<gid>` for the task pane. `/0/project/:id/:view/task/:taskId`
-  redirects to the `?task=` form.
+  project, section, task, story, enum custom fields and project status).
+- **URLs:** `/login`, `/signup?invite=`, `/0/home`, `/0/my-tasks/list|board|calendar`, `/0/inbox`,
+  `/0/search?q=`, `/0/project/:projectId/:view`, plus `?task=<gid>` for the task pane.
 
 ```
+server/                Fastify app, auth, workspace hub, database
 src/
   App.tsx              routes and lazy chunks
   types.ts             API-shaped data model
-  data/seed.ts         demo workspace
-  store/               Zustand stores (data and UI)
+  shared/              commands, validation and types shared with the server
+  data/seed.ts         demo and empty workspaces
+  store/               Zustand stores (synced workspace and UI)
   lib/                 dates, selectors, view options, colors, templates
   hooks/               task pane routing, drag and drop
+  pages/auth/          sign-in and sign-up
   components/          shell, pane, views, modals, fields, charts
   pages/               home, my tasks, inbox, search, insights, project views
 e2e/                   Playwright tests and screenshot capture
