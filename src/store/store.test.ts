@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/store';
 import { inboxThreads, sectionTasks, subtasksOf, taskStories, unreadCount, myTasksBySection } from '@/lib/selectors';
-import { ME } from '@/data/seed';
+import { buildSeed, ME } from '@/data/seed';
 
 const s = () => useStore.getState();
 
 beforeEach(() => {
-  s().resetDemo();
+  s().loadWorkspace(buildSeed(), ME);
 });
 
 describe('store', () => {

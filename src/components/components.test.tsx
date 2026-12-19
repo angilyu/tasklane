@@ -3,13 +3,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { useStore } from '@/store';
+import { buildSeed, ME } from '@/data/seed';
 import { useUi } from '@/store/ui';
 import { TaskCheck } from '@/components/TaskCheck';
 import { SearchBox } from '@/components/shell/SearchBox';
 import { Modal } from '@/components/Modal';
 
 beforeEach(() => {
-  useStore.getState().resetDemo();
+  useStore.getState().loadWorkspace(buildSeed(), ME);
   useUi.setState({ celebration: 0, celebrationsEnabled: true });
 });
 

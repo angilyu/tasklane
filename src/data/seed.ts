@@ -1,9 +1,6 @@
 import type {
   CustomField,
-  Goal,
   Gid,
-  Message,
-  Portfolio,
   Project,
   Section,
   Story,
@@ -11,7 +8,6 @@ import type {
   Task,
   Team,
   User,
-  Workspace,
   MyTasksSection,
   ProjectView,
   ColorName,
@@ -19,29 +15,10 @@ import type {
   StatusColor,
 } from '@/types';
 import { relativeDate } from '@/lib/dates';
+import { DB_VERSION, emptyUserState, myOrderKey, type WorkspaceData } from '@/shared/db';
 
-export const DB_VERSION = 1;
-
-export interface Db {
-  version: number;
-  workspace: Workspace;
-  me: Gid;
-  users: Record<Gid, User>;
-  teams: Record<Gid, Team>;
-  customFields: Record<Gid, CustomField>;
-  projects: Record<Gid, Project>;
-  sections: Record<Gid, Section>;
-  tasks: Record<Gid, Task>;
-  stories: Record<Gid, Story>;
-  messages: Message[];
-  goals: Goal[];
-  portfolios: Portfolio[];
-  /** Ordering hints: section gid (or `my:<section>`) -> ordered task gids. */
-  order: Record<string, Gid[]>;
-  starred: Gid[];
-  inbox: { read: Gid[]; archived: Gid[] };
-  recentProjects: Gid[];
-}
+export { DB_VERSION };
+export type { WorkspaceData };
 
 export const PRIORITY_FIELD = 'cf_priority';
 export const STATUS_FIELD = 'cf_status';
@@ -501,7 +478,7 @@ const personalTasks: Omit<TaskSpec, 'section'>[] = [
   { name: 'Submit expense report', assignee: ME, due: -8, done: true, my: 'recent' },
 ];
 
-export function buildSeed(base: Date = new Date()): Db {
+export function buildSeed(base: Date = new Date()): WorkspaceData {
   const now = base.getTime();
   const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
   const daysAgo = (d: number) => hoursAgo(d * 24);
@@ -510,10 +487,9 @@ export function buildSeed(base: Date = new Date()): Db {
   let n = 0;
   const gid = (prefix: string) => `${prefix}${(1200000000 + ++n).toString()}`;
 
-  const db: Db = {
+  const db: WorkspaceData = {
     version: DB_VERSION,
     workspace: { gid: 'w_demo', name: 'Tasklane Demo' },
-    me: ME,
     users: Object.fromEntries(users.map((u) => [u.gid, u])),
     teams: Object.fromEntries(teams.map((t) => [t.gid, t])),
     customFields: Object.fromEntries(customFields.map((f) => [f.gid, f])),
@@ -525,6 +501,9 @@ export function buildSeed(base: Date = new Date()): Db {
     goals: [],
     portfolios: [],
     order: {},
+    userState: Object.fromEntries(users.map((u) => [u.gid, emptyUserState()])),
+  };
+  db.userState[ME] = {
     starred: ['p_website', 'p_launch'],
     inbox: { read: [], archived: [] },
     recentProjects: ['p_website', 'p_launch', 'p_mobile', 'p_content', 'p_bugs'],
@@ -589,10 +568,7 @@ export function buildSeed(base: Date = new Date()): Db {
     if (spec.done) {
       story(t.gid, spec.assignee ?? creator, 'marked_complete', 'marked this task complete', t.completed_at!);
     }
-    if (t.assignee === ME) {
-      const key = `my:${t.assignee_section}`;
-      (db.order[key] ??= []).push(t.gid);
-    }
+    if (t.assignee) (db.order[myOrderKey(t.assignee, t.assignee_section)] ??= []).push(t.gid);
     (spec.subtasks ?? []).forEach((st, i) => {
       const sub: Task = {
         ...t,
@@ -747,3 +723,26 @@ export function buildSeed(base: Date = new Date()): Db {
 
   return db;
 }
+
+/** A fresh workspace for a real team: shared custom fields and one team, no demo content. */
+export function emptyWorkspace(name = 'Tasklane'): WorkspaceData {
+  return {
+    version: DB_VERSION,
+    workspace: { gid: 'w_main', name },
+    users: {},
+    teams: { t_general: { gid: 't_general', name: 'General', description: 'Everyone in the workspace.', members: [] } },
+    customFields: Object.fromEntries(customFields.map((f) => [f.gid, f])),
+    projects: {},
+    sections: {},
+    tasks: {},
+    stories: {},
+    messages: [],
+    goals: [],
+    portfolios: [],
+    order: {},
+    userState: {},
+  };
+}
+
+/** Demo accounts (seeded only when SEED_DEMO is set). */
+export const DEMO_USERS = users;

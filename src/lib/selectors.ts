@@ -1,4 +1,5 @@
-import type { Db } from '@/data/seed';
+import type { Db } from '@/shared/db';
+import { myOrderKey } from '@/shared/db';
 import type { Gid, MyTasksSection, Story, Task } from '@/types';
 
 /** Sort tasks using an ordering hint; unknown ids go last, oldest first. */
@@ -49,7 +50,7 @@ export function myTasksBySection(db: Pick<Db, 'tasks' | 'order' | 'me'>): Record
   for (const s of MY_SECTIONS) {
     out[s.id] = sortByOrder(
       mine.filter((t) => t.assignee_section === s.id),
-      db.order[`my:${s.id}`],
+      db.order[myOrderKey(db.me, s.id)],
     );
   }
   return out;
